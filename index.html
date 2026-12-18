@@ -1,0 +1,1003 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nutrient Requirement Calculator</title>
+<style>
+  :root{--g:#2f6f4f;--g2:#1f4d37;--bg:#f3f6f2;--card:#fff;--line:#dfe7e0;--txt:#1d2a22;--mut:#5d6b62}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",Arial,sans-serif;background:var(--bg);color:var(--txt)}
+.wrap{max-width:860px;margin:0 auto;padding:0 16px}
+header.site{background:linear-gradient(135deg,var(--g2),var(--g));color:#fff;padding:24px 0;margin-bottom:16px}
+header.site h1{margin:0;font-size:26px}
+header.site p{margin:6px 0 0;opacity:.9;font-size:14px}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;margin-bottom:12px}
+.tabs button{flex:0 0 auto;padding:9px 16px;border:1px solid var(--line);border-radius:999px;background:#fff;cursor:pointer;font-size:14px;color:var(--txt)}
+.tabs button:hover{border-color:var(--g)}
+.tabs button.active{background:var(--g);color:#fff;border-color:var(--g)}
+.panel{display:none;background:var(--card);padding:20px;border-radius:12px;border:1px solid var(--line);box-shadow:0 2px 8px rgba(0,0,0,.05)}
+.panel.active{display:block}
+.panel h2{margin:0 0 6px;font-size:20px;color:var(--g2)}
+.panel h3{font-size:15px;margin:16px 0 0;color:var(--g2)}
+label{display:block;margin-top:12px;font-weight:600;font-size:13px;color:var(--mut)}
+input,select{width:100%;padding:10px;margin-top:4px;border:1px solid #c7d3ca;border-radius:8px;font-size:15px;background:#fff;color:var(--txt)}
+input:focus,select:focus{outline:2px solid #9fcab1;border-color:var(--g)}
+.run{margin-top:16px;padding:11px 24px;background:var(--g);color:#fff;border:0;border-radius:8px;font-size:16px;cursor:pointer}
+.run:hover{background:var(--g2)}
+.result{margin-top:16px;padding:14px;background:#eef6f0;border-left:4px solid var(--g);border-radius:8px;display:none;line-height:1.75;font-size:15px}
+.result b.big{display:block;margin-top:6px;font-size:18px;color:var(--g2)}
+.note{font-size:12px;color:var(--mut);margin-top:10px;line-height:1.5}
+footer.site{max-width:860px;margin:20px auto 0;padding:0 16px 30px;font-size:12px;color:var(--mut);line-height:1.6}
+@media print{header.site,.tabs,.run,footer.site{display:none}.panel{display:none;box-shadow:none;border:0}.panel.active{display:block}body{background:#fff}}
+</style>
+</head>
+<body>
+<header class="site"><div class="wrap">
+  <h1>Nutrient Requirement Calculator by SIRANOM</h1>
+  <p>Livestock energy, protein, mineral, vitamin and water requirements, with step-by-step working</p>
+</div></header>
+<main class="wrap">
+<div class="tabs">
+  <button class="active" onclick="showTab('zn',this)">Zinc (Zn)</button>
+  <button onclick="showTab('ca',this)">Calcium</button>
+  <button onclick="showTab('p',this)">Phosphorus</button>
+  <button onclick="showTab('vit',this)">Vitamin</button>
+  <button onclick="showTab('water',this)">Water</button>
+  <button onclick="showTab('energy',this)">Energy</button>
+  <button onclick="showTab('protein',this)">Protein</button>
+  <button onclick="showTab('kcl',this)">K and Cl</button>
+</div>
+
+<!-- ============ Zn ============ -->
+<div id="zn" class="panel active">
+  <h2>Zinc (Zn) requirement — NASEM (2021)</h2>
+
+  <label>Animal stage</label>
+  <select id="zn_stage" onchange="znStage()">
+    <option value="lact">Lactating cow</option>
+    <option value="dry">Dry cow (late gestation)</option>
+    <option value="grow">Growing animal</option>
+  </select>
+
+  <label>Body weight, BW (kg)</label>
+  <input id="zn_bw" type="number" value="650">
+  <label>Dry matter intake, DMI (kg DM/day)</label>
+  <input id="zn_dmi" type="number" step="0.1" value="22.4">
+  <label>Average daily gain, ADG (kg/day)</label>
+  <input id="zn_adg" type="number" step="0.01" value="0">
+  <label>Milk yield (kg/day)</label>
+  <input id="zn_milk" type="number" step="0.1" value="30">
+  <label>Days of gestation (days)</label>
+  <input id="zn_gest" type="number" value="0">
+  <label>Absorption coefficient (default 0.20)</label>
+  <input id="zn_coef" type="number" step="0.01" value="0.20">
+  <label>Zn actually supplied by the diet (mg/kg DM) — optional</label>
+  <input id="zn_diet" type="number" step="0.1" placeholder="Leave blank to skip">
+
+  <button class="run" onclick="calcZn()">Calculate</button>
+  <div class="result" id="zn_out"></div>
+  <div class="note">The gestation term is added only when gestation is more than 190 days.</div>
+</div>
+
+<!-- Other tabs will be added later -->
+<!-- ============ Calcium ============ -->
+<div id="ca" class="panel">
+  <h2>Calcium (Ca) requirement — absorbed Ca</h2>
+
+  <label>Animal stage</label>
+  <select id="ca_stage" onchange="caStage()">
+    <option value="lact">Lactating cow</option>
+    <option value="dry">Non-lactating cow (dry / pregnant)</option>
+    <option value="grow">Growing animal</option>
+  </select>
+
+  <label>Body weight, BW (kg)</label>
+  <input id="ca_bw" type="number" value="350">
+  <label>Expected mature body weight, MW (kg)</label>
+  <input id="ca_mw" type="number" value="400">
+  <label>Weight gain, WG (kg/day)</label>
+  <input id="ca_wg" type="number" step="0.01" value="0">
+  <label>Milk yield (kg/day)</label>
+  <input id="ca_milk" type="number" step="0.1" value="5">
+  <label>Milk type</label>
+  <select id="ca_rate">
+    <option value="1.22">Holstein — 1.22 g Ca/kg milk</option>
+    <option value="1.45">Jersey — 1.45 g Ca/kg milk</option>
+    <option value="1.37" selected>Other breeds — 1.37 g Ca/kg milk</option>
+    <option value="2.1">Colostrum — 2.1 g Ca/kg</option>
+  </select>
+  <label>Days of gestation (days)</label>
+  <input id="ca_gest" type="number" value="0">
+  <label>Absorption coefficient — optional (gives dietary Ca)</label>
+  <input id="ca_coef" type="number" step="0.01" placeholder="Leave blank to skip">
+
+  <button class="run" onclick="calcCa()">Calculate</button>
+  <div class="result" id="ca_out"></div>
+  <div class="note">Maintenance: 0.0154 g/kg BW (non-lactating), 0.031 g/kg BW (lactating). Growth: AFRC (1991). Pregnancy: House and Bell (1993), applied only after 190 days of gestation. Total Ca = M + G + P + L.</div>
+</div>
+<!-- ============ Phosphorus ============ -->
+<div id="p" class="panel">
+  <h2>Phosphorus (P) requirement — absorbed P</h2>
+
+  <label>Animal stage</label>
+  <select id="p_stage" onchange="pStage()">
+    <option value="lact">Lactating cow</option>
+    <option value="dry">Non-lactating cow (dry / pregnant)</option>
+    <option value="grow">Growing animal</option>
+  </select>
+
+  <label>Body weight, BW (kg)</label>
+  <input id="p_bw" type="number" value="350">
+  <label>Dry matter intake, DMI (kg DM/day)</label>
+  <input id="p_dmi" type="number" step="0.1" value="11">
+  <label>Expected mature body weight, MW (kg)</label>
+  <input id="p_mw" type="number" value="500">
+  <label>Weight gain, WG (kg/day)</label>
+  <input id="p_wg" type="number" step="0.01" value="0">
+  <label>Growth equation form</label>
+  <select id="p_form">
+    <option value="sum">AFRC (1991): (1.2 + 4.635 × MW^0.22 × BW^-0.22) × WG</option>
+  </select>
+  <label>Milk yield (kg/day)</label>
+  <input id="p_milk" type="number" step="0.1" value="0">
+  <label>P in milk (g/kg milk)</label>
+  <input id="p_mrate" type="number" step="0.01" value="0.9">
+  <label>Days of gestation (days)</label>
+  <input id="p_gest" type="number" value="0">
+  <label>Absorption coefficient — optional (gives dietary P)</label>
+  <input id="p_coef" type="number" step="0.01" placeholder="Leave blank to skip">
+
+  <button class="run" onclick="calcP()">Calculate</button>
+  <div class="result" id="p_out"></div>
+  <div class="note">Maintenance = 0.8 g/kg DMI + 0.002 g/kg BW. Pregnancy equation applies only after 190 days of gestation. Dietary P = (M + G + P + L) ÷ absorption coefficient.</div>
+</div>
+<!-- ============ Vitamin A, D, E ============ -->
+<div id="vit" class="panel">
+  <h2>Vitamin A, D and E requirement — NASEM (2021), Holstein cattle</h2>
+
+  <label>Stage / scenario (fills the concentrations below)</label>
+  <select id="vit_stage" onchange="vitPreset()">
+    <option value="far">Dry cow, far-off (60–21 d prepartum)</option>
+    <option value="close">Dry cow, close-up (&lt;21 d prepartum)</option>
+    <option value="l1" selected>Lactating cow: example 1</option>
+    <option value="l2">Lactating cow: example 2</option>
+    <option value="l3">Lactating cow: example 3</option>
+    <option value="l4">Lactating cow: example 4</option>
+    <option value="l5">Lactating cow: example 5</option>
+    <option value="custom">Custom (type my own values)</option>
+  </select>
+
+  <label>Dry matter intake, DMI (kg DM/day)</label>
+  <input id="vit_dmi" type="number" step="0.1" value="25">
+
+  <label>Vitamin A (IU/kg DM)</label>
+  <input id="vit_a" type="number" step="1">
+  <label>Vitamin D (IU/kg DM)</label>
+  <input id="vit_d" type="number" step="1">
+  <label>Vitamin E (IU/kg DM)</label>
+  <input id="vit_e" type="number" step="1">
+
+  <h3>Optional: supplement and premix</h3>
+  <div class="note">Fill these only if you want to know how much to add. Enter 0 if the basal feeds supply none.</div>
+  <label>Vitamin A supplied by basal feeds (IU/kg DM)</label>
+  <input id="vit_ba" type="number" step="1" placeholder="Leave blank to skip">
+  <label>Vitamin D supplied by basal feeds (IU/kg DM)</label>
+  <input id="vit_bd" type="number" step="1" placeholder="Leave blank to skip">
+  <label>Vitamin E supplied by basal feeds (IU/kg DM)</label>
+  <input id="vit_be" type="number" step="1" placeholder="Leave blank to skip">
+  <label>Premix potency, Vitamin A (IU/g)</label>
+  <input id="vit_pa" type="number" step="1" placeholder="Leave blank to skip">
+  <label>Premix potency, Vitamin D (IU/g)</label>
+  <input id="vit_pd" type="number" step="1" placeholder="Leave blank to skip">
+  <label>Premix potency, Vitamin E (IU/g)</label>
+  <input id="vit_pe" type="number" step="1" placeholder="Leave blank to skip">
+
+  <button class="run" onclick="calcVit()">Calculate</button>
+  <div class="result" id="vit_out"></div>
+  <div class="note">Daily dietary amount (IU/day) = concentration (IU/kg DM) × DMI (kg DM/day). Lactating-cow values are different production scenarios from NASEM Table 21-1, not one universal allowance. These are total dietary amounts, not automatic premix doses.</div>
+</div>
+<!-- ============ Water ============ -->
+<div id="water" class="panel">
+  <h2>Water requirement</h2>
+  <label>Method</label>
+  <select id="water_method" onchange="initCalc(CALCS.water)"></select>
+  <div id="water_eq" style="margin-top:8px;font-size:14px"></div>
+  <div id="water_fields"></div>
+  <button class="run" onclick="runCalc(CALCS.water)">Calculate</button>
+  <div class="result" id="water_out"></div>
+  <div class="note" id="water_note"></div>
+</div>
+
+<!-- ============ Energy ============ -->
+<div id="energy" class="panel">
+  <h2>Energy requirement</h2>
+  <label>Method</label>
+  <select id="energy_method" onchange="initCalc(CALCS.energy)"></select>
+  <div id="energy_eq" style="margin-top:8px;font-size:14px"></div>
+  <div id="energy_fields"></div>
+  <button class="run" onclick="runCalc(CALCS.energy)">Calculate</button>
+  <div class="result" id="energy_out"></div>
+  <div class="note" id="energy_note"></div>
+</div>
+<!-- ============ Protein ============ -->
+<div id="protein" class="panel">
+  <h2>Protein requirement</h2>
+  <label>Method</label>
+  <select id="protein_method" onchange="initCalc(CALCS.protein)"></select>
+  <div id="protein_eq" style="margin-top:8px;font-size:14px"></div>
+  <div id="protein_fields"></div>
+  <button class="run" onclick="runCalc(CALCS.protein)">Calculate</button>
+  <div class="result" id="protein_out"></div>
+  <div class="note" id="protein_note"></div>
+</div>
+<!-- ============ K and Cl ============ -->
+<div id="kcl" class="panel">
+  <h2>Potassium (K) and Chlorine (Cl) requirement</h2>
+  <label>Method</label>
+  <select id="kcl_method" onchange="initCalc(CALCS.kcl)"></select>
+  <div id="kcl_eq" style="margin-top:8px;font-size:14px"></div>
+  <div id="kcl_fields"></div>
+  <button class="run" onclick="runCalc(CALCS.kcl)">Calculate</button>
+  <div class="result" id="kcl_out"></div>
+  <div class="note" id="kcl_note"></div>
+</div>
+</main>
+<footer class="site">
+  <b>For teaching and learning use.</b> Equations follow the NASEM 2021, AFRC 1993 and others). Please verify against the source before using results for farm feeding decisions.<br>
+</footer>
+<script>
+function showTab(id, btn){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+}
+function val(id){ return parseFloat(document.getElementById(id).value) || 0; }
+function r(x,d=1){ return x.toFixed(d); }
+
+function znStage(){
+  const s = document.getElementById('zn_stage').value;
+  document.getElementById('zn_milk').disabled = (s!=='lact');
+  document.getElementById('zn_gest').disabled = (s==='grow');
+  if(s!=='lact') document.getElementById('zn_milk').value = 0;
+  if(s==='grow') document.getElementById('zn_gest').value = 0;
+}
+
+function calcZn(){
+  const bw=val('zn_bw'), dmi=val('zn_dmi'), adg=val('zn_adg'),
+        milk=val('zn_milk'), gest=val('zn_gest'),
+        coef=val('zn_coef'), diet=val('zn_diet');
+  const out=document.getElementById('zn_out');
+  out.style.display='block';
+  if(dmi<=0 || coef<=0 || coef>1){
+    out.innerHTML='Please enter a valid DMI and an absorption coefficient between 0 and 1.'; return;
+  }
+  const maint = 5*dmi;
+  const growth = 24*adg;
+  const gestation = gest>190 ? 0.017*bw : 0;
+  const lact = 4*milk;
+  const absorbed = maint+growth+gestation+lact;
+  const dietDay = absorbed/coef;
+  const conc = dietDay/dmi;
+
+  let html =
+   'Maintenance = 5 * '+dmi+' = <b>'+r(maint)+'</b> mg/day<br>'+
+   'Growth = 24 * '+adg+' = <b>'+r(growth)+'</b> mg/day<br>'+
+   'Gestation = '+(gest>190 ? '0.017 * '+bw : 'not included (gestation ≤ 190 days)')+' = <b>'+r(gestation)+'</b> mg/day<br>'+
+   'Lactation = 4 * '+milk+' = <b>'+r(lact)+'</b> mg/day<br><hr>'+
+   'Total absorbed Zn = <b>'+r(absorbed)+'</b> mg/day<br>'+
+   'Dietary Zn = '+r(absorbed)+' ÷ '+coef+' = <b>'+r(dietDay,0)+'</b> mg/day<br>'+
+   '<b class="big">Dietary Zn concentration = '+r(conc)+' mg/kg DM</b>';
+  if(diet>0){
+    const d = diet-conc;
+    html += '<hr>Diet supplies '+diet+' mg/kg DM, which is '+
+            (d>=0 ? '<b>'+r(d)+' mg/kg DM above</b>' : '<b>'+r(-d)+' mg/kg DM below</b>')+' the calculated requirement.';
+  }
+  out.innerHTML = html;
+}
+function caStage(){
+  const s = document.getElementById('ca_stage').value;
+  const lact = (s==='lact');
+  document.getElementById('ca_milk').disabled = !lact;
+  document.getElementById('ca_rate').disabled = !lact;
+  document.getElementById('ca_gest').disabled = (s==='grow');
+  if(!lact) document.getElementById('ca_milk').value = 0;
+  if(s==='grow') document.getElementById('ca_gest').value = 0;
+}
+
+function caPreg(t){
+  const f = x => 0.02456*Math.exp((0.05581-0.00007*x)*x);
+  return f(t) - f(t-1);
+}
+
+function calcCa(){
+  const stage=document.getElementById('ca_stage').value;
+  const bw=val('ca_bw'), mw=val('ca_mw'), wg=val('ca_wg'),
+        milk=val('ca_milk'), rate=val('ca_rate'),
+        t=val('ca_gest'), coef=val('ca_coef');
+  const out=document.getElementById('ca_out');
+  out.style.display='block';
+  if(bw<=0){ out.innerHTML='Please enter a valid body weight.'; return; }
+
+  const lact = (stage==='lact');
+  const mRate = lact ? 0.031 : 0.0154;
+  const maint = mRate*bw;
+  const growth = (mw>0 && wg>0) ? 9.83*Math.pow(mw,0.22)*Math.pow(bw,-0.22)*wg : 0;
+  const preg = t>190 ? caPreg(t) : 0;
+  const lactation = lact ? rate*milk : 0;
+  const total = maint+growth+preg+lactation;
+
+  let html =
+   'Maintenance = '+mRate+' * '+bw+' = <b>'+r(maint,2)+'</b> g/day<br>'+
+   'Growth = 9.83 * '+mw+'<sup>0.22</sup> * '+bw+'<sup>-0.22</sup> * '+wg+' = <b>'+r(growth,2)+'</b> g/day<br>'+
+   'Pregnancy = '+(t>190 ? 'House and Bell equation at day '+t : 'not included (gestation ≤ 190 days)')+' = <b>'+r(preg,2)+'</b> g/day<br>'+
+   'Lactation = '+(lact ? rate+' * '+milk : 'not lactating')+' = <b>'+r(lactation,2)+'</b> g/day<hr>'+
+   '<b class="big">Total absorbed Ca = '+r(total,2)+' g/day</b>';
+  if(coef>0 && coef<=1){
+    html += '<br>Dietary Ca = '+r(total,2)+' ÷ '+coef+' = <b>'+r(total/coef,2)+'</b> g/day';
+  }
+  out.innerHTML = html;
+}
+caStage();
+function pNum(id) {
+  var v = parseFloat(document.getElementById(id).value);
+  return isNaN(v) ? 0 : v;
+}
+function pR(x, d) {
+  return Number(x).toFixed(d === undefined ? 2 : d);
+}
+
+// House & Bell: conceptus P on day t (only valid for t > 190)
+function pregP(t) {
+  function f(x) { return 0.02743 * Math.exp((0.05527 - 0.000075 * x) * x); }
+  return f(t) - f(t - 1);
+}
+function calcP(){
+  const stage=document.getElementById('p_stage').value;
+  const form=document.getElementById('p_form').value;
+  const bw=val('p_bw'), dmi=val('p_dmi'), mw=val('p_mw'), wg=val('p_wg'),
+        milk=val('p_milk'), mrate=val('p_mrate'), t=val('p_gest'), coef=val('p_coef');
+  const out=document.getElementById('p_out');
+  out.style.display='block';
+  if(bw<=0){ out.innerHTML='Please enter a valid body weight.'; return; }
+
+  const lact = (stage==='lact');
+
+  // Maintenance
+  const maint = 0.8*dmi + 0.002*bw;
+
+  // Growth
+  const bone = (mw>0) ? 4.635*Math.pow(mw,0.22)*Math.pow(bw,-0.22) : 0;
+  const perKg = (form==='sum') ? (1.2+bone) : (1.2*bone);
+  const growth = wg>0 ? perKg*wg : 0;
+  const growthEq = (form==='sum')
+    ? 'P<sub>growth</sub> (g/day) = (1.2 + 4.635 × MW<sup>0.22</sup> × BW<sup>-0.22</sup>) × WG'
+    : 'P<sub>growth</sub> (g/day) = 1.2 × (4.635 × MW<sup>0.22</sup> × BW<sup>-0.22</sup>) × WG';
+  const growthSub = (form==='sum')
+    ? '= (1.2 + 4.635 × '+mw+'<sup>0.22</sup> × '+bw+'<sup>-0.22</sup>) × '+wg
+    : '= 1.2 × (4.635 × '+mw+'<sup>0.22</sup> × '+bw+'<sup>-0.22</sup>) × '+wg;
+
+  // Pregnancy
+  const f = x => 0.02743*Math.exp((0.05527-0.000075*x)*x);
+  const preg = t>190 ? f(t)-f(t-1) : 0;
+
+  // Lactation
+  const lactation = lact ? mrate*milk : 0;
+
+  const total = maint+growth+preg+lactation;
+
+  let html =
+   '<b>1. Maintenance</b><br>'+
+   'P<sub>maint</sub> (g/day) = 0.8 × DMI + 0.002 × BW<br>'+
+   '= 0.8 × '+dmi+' + 0.002 × '+bw+' = <b>'+r(maint,2)+' g/day</b><br><br>'+
+
+   '<b>2. Growth</b><br>'+
+   growthEq+'<br>'+
+   growthSub+'<br>'+
+   '= '+r(perKg,3)+' × '+wg+' = <b>'+r(growth,2)+' g/day</b><br><br>'+
+
+   '<b>3. Pregnancy</b> (applies only if t &gt; 190 days)<br>'+
+   'P<sub>preg</sub> (g/day) = 0.02743 × e<sup>(0.05527 − 0.000075 t) × t</sup> − 0.02743 × e<sup>(0.05527 − 0.000075 (t−1)) × (t−1)</sup><br>';
+  if(t>190){
+    html += 'with t = '+t+':<br>'+
+      '0.02743 × e<sup>(0.05527 − 0.000075 × '+t+') × '+t+'</sup> = '+r(f(t),4)+'<br>'+
+      '0.02743 × e<sup>(0.05527 − 0.000075 × '+(t-1)+') × '+(t-1)+'</sup> = '+r(f(t-1),4)+'<br>'+
+      '= '+r(f(t),4)+' − '+r(f(t-1),4)+' = <b>'+r(preg,2)+' g/day</b><br><br>';
+  } else {
+    html += 'Gestation ≤ 190 days, so pregnancy requirement is not included = <b>0.00 g/day</b><br><br>';
+  }
+
+  html +=
+   '<b>4. Lactation</b><br>'+
+   'P<sub>lact</sub> (g/day) = '+(lact ? mrate : '0.09')+' × daily milk yield<br>'+
+   (lact ? '= '+mrate+' × '+milk+' = <b>'+r(lactation,2)+' g/day</b>' : 'Not lactating = <b>0.00 g/day</b>')+'<hr>'+
+   '<b class="big">Total absorbed P = M + G + P + L = '+r(maint,2)+' + '+r(growth,2)+' + '+r(preg,2)+' + '+r(lactation,2)+' = '+r(total,2)+' g/day</b>';
+
+  if(coef>0 && coef<=1){
+    html += '<br>Dietary P = '+r(total,2)+' ÷ '+coef+' = <b>'+r(total/coef,2)+' g/day</b>';
+  }
+  out.innerHTML = html;
+}
+pStage();
+const VIT_PRESETS = {
+  far:[5850,1442,85],
+  close:[6630,1595,181],
+  l1:[3021,1099,22],
+  l2:[2796,954,19],
+  l3:[3687,1085,22],
+  l4:[3303,952,19],
+  l5:[3103,1021,20]
+};
+
+function vitPreset(){
+  const k = document.getElementById('vit_stage').value;
+  const p = VIT_PRESETS[k];
+  if(p){
+    document.getElementById('vit_a').value = p[0];
+    document.getElementById('vit_d').value = p[1];
+    document.getElementById('vit_e').value = p[2];
+  }
+}
+
+function hasVal(id){ return document.getElementById(id).value !== ''; }
+
+function vitRow(name, conc, dmi, baId, potId){
+  const total = conc*dmi;
+  let s = '<b>'+name+'</b>: '+r(conc,0)+' IU/kg DM × '+dmi+' kg DM = <b>'+r(total,0)+' IU/day</b><br>';
+  if(hasVal(baId)){
+    const basal = val(baId);
+    const supp = (conc-basal)*dmi;
+    if(supp<=0){
+      s += '&nbsp;&nbsp;Basal feeds already supply ≥ requirement ('+r(basal,0)+' IU/kg DM); no supplement needed.<br>';
+    } else {
+      s += '&nbsp;&nbsp;Supplement needed = ('+r(conc,0)+' − '+r(basal,0)+') × '+dmi+' = <b>'+r(supp,0)+' IU/day</b><br>';
+      if(hasVal(potId) && val(potId)>0){
+        s += '&nbsp;&nbsp;Premix needed = '+r(supp,0)+' ÷ '+val(potId)+' IU/g = <b>'+r(supp/val(potId),2)+' g/day</b><br>';
+      }
+    }
+  }
+  return s;
+}
+
+function calcVit(){
+  const dmi=val('vit_dmi');
+  const out=document.getElementById('vit_out');
+  out.style.display='block';
+  if(dmi<=0){ out.innerHTML='Please enter a valid DMI.'; return; }
+  const a=val('vit_a'), d=val('vit_d'), e=val('vit_e');
+  out.innerHTML =
+    vitRow('Vitamin A', a, dmi, 'vit_ba', 'vit_pa') + '<br>' +
+    vitRow('Vitamin D', d, dmi, 'vit_bd', 'vit_pd') + '<br>' +
+    vitRow('Vitamin E', e, dmi, 'vit_be', 'vit_pe');
+}
+vitPreset();
+//znStage();
+</script>
+<script>
+// ===== Generic engine for Water and Energy =====
+const CALCS = {};
+
+function setupCalc(g){
+  const sel = document.getElementById(g.id+'_method');
+  if(sel.options.length===0){
+    Object.keys(g.methods).forEach(k=>{
+      const o=document.createElement('option');
+      o.value=k; o.textContent=g.methods[k].name; sel.appendChild(o);
+    });
+  }
+  initCalc(g);
+}
+function initCalc(g){
+  const m = g.methods[document.getElementById(g.id+'_method').value];
+  document.getElementById(g.id+'_eq').innerHTML = '<b>Equation:</b> '+m.eq;
+  document.getElementById(g.id+'_note').innerHTML = m.note || '';
+  document.getElementById(g.id+'_out').style.display='none';
+  const box = document.getElementById(g.id+'_fields');
+  box.innerHTML='';
+  m.fields.forEach(f=>{
+    let h='<label>'+f.l+'</label>';
+    if(f.opts){
+      h+='<select id="'+g.id+'_'+f.k+'">'+f.opts.map(o=>'<option value="'+o[0]+'"'+(o[0]===f.d?' selected':'')+'>'+o[1]+'</option>').join('')+'</select>';
+    } else {
+      h+='<input id="'+g.id+'_'+f.k+'" type="number" step="any" value="'+f.d+'">';
+    }
+    box.insertAdjacentHTML('beforeend',h);
+  });
+}
+function runCalc(g){
+  const m = g.methods[document.getElementById(g.id+'_method').value];
+  const v={};
+  m.fields.forEach(f=>{
+    const el=document.getElementById(g.id+'_'+f.k);
+    v[f.k] = f.opts ? el.value : (parseFloat(el.value)||0);
+  });
+  const out=document.getElementById(g.id+'_out');
+  out.innerHTML = m.calc(v);
+  out.style.display='block';
+}
+
+// ===== WATER =====
+const wres = (sub,w)=>'= '+sub+'<br><b class="big">Water requirement, W = '+r(w,2)+' L/day</b>';
+const nak = (na,k)=>(na/0.023 + k/0.039)*10;
+
+CALCS.water = { id:'water', methods:{
+  murphy:{ name:'Lactating cow — Murphy et al. (1983)',
+    eq:'W = 15.99 + (1.58 × DMI) + (0.09 × MY) + (0.05 × Na) + (1.2 × T)',
+    fields:[{k:'DMI',l:'Dry matter intake, DMI (kg/day)',d:20},
+            {k:'MY',l:'Milk yield, MY (kg/day)',d:10},
+            {k:'Na',l:'Sodium intake, Na (g/day)',d:2},
+            {k:'T',l:'Ambient temperature, T (°C)',d:30}],
+    calc:v=>wres('15.99 + (1.58 × '+v.DMI+') + (0.09 × '+v.MY+') + (0.05 × '+v.Na+') + (1.2 × '+v.T+')',
+                 15.99+1.58*v.DMI+0.09*v.MY+0.05*v.Na+1.2*v.T)},
+  arc:{ name:'Lactating cow — ARC (1980)',
+    eq:'W = (2.15 × DMI) + (0.73 × MY) + 12.3',
+    fields:[{k:'DMI',l:'Dry matter intake, DMI (kg/day)',d:20},
+            {k:'MY',l:'Milk yield, MY (kg/day)',d:10}],
+    calc:v=>wres('(2.15 × '+v.DMI+') + (0.73 × '+v.MY+') + 12.3', 2.15*v.DMI+0.73*v.MY+12.3)},
+  fwi:{ name:'Lactating cow — simple farm equation (FWI)',
+    eq:'FWI = 23.0 + (2.38 × DMI) + (0.64 × Milk)',
+    fields:[{k:'DMI',l:'Dry matter intake, DMI (kg/day)',d:20},
+            {k:'Milk',l:'Milk yield (kg/day)',d:10}],
+    calc:v=>wres('23.0 + (2.38 × '+v.DMI+') + (0.64 × '+v.Milk+')', 23.0+2.38*v.DMI+0.64*v.Milk)},
+  appDM:{ name:'Lactating cow — Appuhamy et al. (2016), DM-based (NASEM)',
+    eq:'W = −91.1 + (2.93 × DMI) + (0.61 × DM%) + (0.062 × NaK) + (2.49 × CP%) + (0.76 × TMP)',
+    fields:[{k:'DMI',l:'Dry matter intake, DMI (kg/day)',d:20},
+            {k:'DM',l:'Dry matter of the diet, DM% (%)',d:50},
+            {k:'Na',l:'Sodium in diet, Na (% of DM)',d:0.20},
+            {k:'K',l:'Potassium in diet, K (% of DM)',d:1.0},
+            {k:'CP',l:'Crude protein, CP% (% of DM)',d:16},
+            {k:'TMP',l:'Daily mean ambient temperature, TMP (°C)',d:30}],
+    note:'NaK = [(% Na ÷ 0.023) + (% K ÷ 0.039)] × 10 (mEq/kg DM), calculated automatically.',
+    calc:v=>{const n=nak(v.Na,v.K);
+      return 'NaK = ('+v.Na+' ÷ 0.023 + '+v.K+' ÷ 0.039) × 10 = <b>'+r(n,2)+'</b> mEq/kg DM<br>'+
+        wres('−91.1 + (2.93 × '+v.DMI+') + (0.61 × '+v.DM+') + (0.062 × '+r(n,2)+') + (2.49 × '+v.CP+') + (0.76 × '+v.TMP+')',
+             -91.1+2.93*v.DMI+0.61*v.DM+0.062*n+2.49*v.CP+0.76*v.TMP);}},
+  appMilk:{ name:'Lactating cow — Appuhamy et al. (2016), milk-based (NASEM)',
+    eq:'W = −60.2 + (1.43 × Milk) + (0.064 × NaK) + (0.83 × DM%) + (0.54 × TMP) + (0.08 × DIM)',
+    fields:[{k:'Milk',l:'Milk yield (kg/day)',d:20},
+            {k:'Na',l:'Sodium in diet, Na (% of DM)',d:0.20},
+            {k:'K',l:'Potassium in diet, K (% of DM)',d:1.0},
+            {k:'DM',l:'Dry matter of the diet, DM% (%)',d:50},
+            {k:'TMP',l:'Daily mean ambient temperature, TMP (°C)',d:30},
+            {k:'DIM',l:'Days in milk, DIM (days)',d:100}],
+    note:'NaK = [(% Na ÷ 0.023) + (% K ÷ 0.039)] × 10 (mEq/kg DM), calculated automatically.',
+    calc:v=>{const n=nak(v.Na,v.K);
+      return 'NaK = ('+v.Na+' ÷ 0.023 + '+v.K+' ÷ 0.039) × 10 = <b>'+r(n,2)+'</b> mEq/kg DM<br>'+
+        wres('−60.2 + (1.43 × '+v.Milk+') + (0.064 × '+r(n,2)+') + (0.83 × '+v.DM+') + (0.54 × '+v.TMP+') + (0.08 × '+v.DIM+')',
+             -60.2+1.43*v.Milk+0.064*n+0.83*v.DM+0.54*v.TMP+0.08*v.DIM);}},
+  holter:{ name:'Non-lactating cow — Holter and Urban (1992)',
+    eq:'W = (0.2296 × DMC) + (2.212 × DMI) + (0.03944 × CP²)',
+    fields:[{k:'DMC',l:'DMC (dry matter content of the diet, %)',d:50},
+            {k:'DMI',l:'Dry matter intake, DMI (kg/day)',d:12},
+            {k:'CP',l:'Crude protein, CP (% of DM)',d:14}],
+    note:'Check with your teacher what DMC means in the lecture sheet; here it is entered as dry matter content (%).',
+    calc:v=>wres('(0.2296 × '+v.DMC+') + (2.212 × '+v.DMI+') + (0.03944 × '+v.CP+'²)',
+                 0.2296*v.DMC+2.212*v.DMI+0.03944*v.CP*v.CP)},
+  hicks:{ name:'Lot-fed beef cattle — Hicks et al. (1988)',
+    eq:'W = (0.76 × T) + (0.13 × DMI) − (0.66 × R) − (0.29 × Na/DMI) − 6.31',
+    fields:[{k:'T',l:'Ambient temperature, T (°C)',d:30},
+            {k:'DMI',l:'Dry matter intake, DMI (kg/day)',d:8},
+            {k:'R',l:'Rainfall, R (use the unit given in your lecture)',d:2},
+            {k:'Na',l:'Sodium intake, Na (g/day)',d:5}],
+    calc:v=>{ if(v.DMI<=0) return 'Please enter a valid DMI.';
+      return wres('(0.76 × '+v.T+') + (0.13 × '+v.DMI+') − (0.66 × '+v.R+') − (0.29 × '+v.Na+'/'+v.DMI+') − 6.31',
+                  0.76*v.T+0.13*v.DMI-0.66*v.R-0.29*(v.Na/v.DMI)-6.31);}},
+                    pig:{ name:'Weaner pigs — Brooks et al. (1984)',
+    eq:'W = 0.149 + (3.053 × Food intake)',
+    fields:[{k:'FI',l:'Food intake (kg/day)',d:1.5}],
+    calc:v=>wres('0.149 + (3.053 × '+v.FI+')', 0.149+3.053*v.FI)},
+  sheepMcM:{ name:'Sheep — McMeniman and Pepper (1982)',
+    eq:'W = 0.429 + (0.073 × T) − (0.013 × R)',
+    fields:[{k:'T',l:'Ambient temperature, T (°C)',d:25},
+            {k:'R',l:'Rainfall, R (use the unit given in your lecture)',d:2}],
+    calc:v=>wres('0.429 + (0.073 × '+v.T+') − (0.013 × '+v.R+')', 0.429+0.073*v.T-0.013*v.R)},
+  sheepForbes:{ name:'Sheep — Forbes (1968)',
+    eq:'W = (3.86 × DMI) − 0.99',
+    fields:[{k:'DMI',l:'Dry matter intake, DMI (kg/day)',d:1.2}],
+    calc:v=>wres('(3.86 × '+v.DMI+') − 0.99', 3.86*v.DMI-0.99)},
+  quick:{ name:'Quick rule — 3 to 5 L per kg milk',
+    eq:'Water ≈ 3–5 L per kg of milk (quick classroom/farm estimate)',
+    fields:[{k:'Milk',l:'Milk yield (kg/day)',d:10}],
+    calc:v=>'Lower = 3 × '+v.Milk+' = <b>'+r(3*v.Milk,1)+'</b> L/day<br>Upper = 5 × '+v.Milk+' = <b>'+r(5*v.Milk,1)+'</b> L/day'}
+}};
+
+// ===== ENERGY =====
+CALCS.energy = { id:'energy', methods:{
+  afrc:{ name:'ME requirement of dairy cow — AFRC (1993)',
+    eq:'ME = Em/km + El/kl + Eg/kg + Ep/kc,  Em = F + A,  F = 0.53 × (W/1.08)<sup>0.67</sup>,  A = 0.0095 W',
+    fields:[{k:'W',l:'Live weight, W (kg)',d:600},
+            {k:'qm',l:'qm of the diet (ME/GE ratio)',d:0.6},
+            {k:'milk',l:'Milk yield (kg/day)',d:20},
+            {k:'mode',l:'Milk energy (EVl) equation',d:'fat',opts:[
+              ['fat','From fat only: EVl = 1.509 + 0.0406 F'],
+              ['fp','Fat + protein: EVl = 0.0376 F + 0.0209 P + 0.948'],
+              ['fpl','Fat + protein + lactose: EVl = 0.0384 F + 0.0223 P + 0.0199 L − 0.108']]},
+            {k:'fat',l:'Milk fat, F (g/kg)',d:40},
+            {k:'prot',l:'Milk protein, P (g/kg) — for fat+protein options',d:33},
+            {k:'lact',l:'Milk lactose, L (g/kg) — for fat+protein+lactose option',d:48},
+            {k:'lwg',l:'Live-weight change, LWG (kg/day) — negative value = body tissue loss',d:0.65},
+            {k:'gtype',l:'Efficiency used for gain',d:'lact',opts:[
+              ['lact','Lactating cow: kg = 0.95 × kl'],
+              ['grow','Growing non-lactating animal: kf = 0.78 qm + 0.006']]},
+            {k:'breed',l:'Adjustment of EVg for breed and sex',d:'none',opts:[
+              ['none','Castrate male, medium breed (no adjustment)'],
+              ['plus','Females and small / early-maturing breeds (15% higher)'],
+              ['minus','Large / late-maturing breeds and males (bulls) (15% lower)']]},
+            {k:'t',l:'Pregnancy period, t (days) — 0 = not pregnant',d:0},
+            {k:'wc',l:'Expected calf birth weight, ECBW (kg)',d:40}],
+    note:'kt applies only when LWG is negative (the same EVg equation is used as an approximation for tissue loss). ECBW = expected calf birth weight; 0.025 = 1/40 (the standard calf is 40 kg).',
+    calc:v=>{
+      const W=v.W, qm=v.qm;
+      const km=0.35*qm+0.503, kl=0.35*qm+0.420, kf=0.78*qm+0.006,
+            kg=0.95*kl, kt=0.84, kc=0.133;
+      const F=0.53*Math.pow(W/1.08,0.67), A=0.0095*W, Em=F+A;
+
+      let EVl, evlEq;
+      if(v.mode==='fat'){
+        EVl=1.509+0.0406*v.fat;
+        evlEq='EVl = 1.509 + 0.0406 F = 1.509 + 0.0406 × '+v.fat;
+      } else if(v.mode==='fp'){
+        EVl=0.0376*v.fat+0.0209*v.prot+0.948;
+        evlEq='EVl = 0.0376 F + 0.0209 P + 0.948 = 0.0376 × '+v.fat+' + 0.0209 × '+v.prot+' + 0.948';
+      } else {
+        EVl=0.0384*v.fat+0.0223*v.prot+0.0199*v.lact-0.108;
+        evlEq='EVl = 0.0384 F + 0.0223 P + 0.0199 L − 0.108 = 0.0384 × '+v.fat+' + 0.0223 × '+v.prot+' + 0.0199 × '+v.lact+' − 0.108';
+      }
+      const El=v.milk*EVl;
+
+      const bf = v.breed==='plus' ? 1.15 : (v.breed==='minus' ? 0.85 : 1);
+      const bfTxt = v.breed==='plus' ? ' × 1.15 (females and small / early-maturing breeds: 15% higher)'
+                  : (v.breed==='minus' ? ' × 0.85 (large / late-maturing breeds and males: 15% lower)'
+                  : ' (no breed / sex adjustment)');
+      const EVg0=(4.1+0.0332*W-0.000009*W*W)*(1-0.1475*v.lwg);
+      const EVg=EVg0*bf;
+      const Eg=v.lwg*EVg;
+      const grow=(v.gtype==='grow');
+      const kgain=grow ? kf : kg, kgName=grow ? 'kf' : 'kg';
+      let gainME, gainTxt;
+      if(v.lwg>=0){
+        gainME=Eg/kgain;
+        gainTxt='Eg / '+kgName+' = '+r(Eg,2)+' / '+r(kgain,4)+' = <b>'+r(gainME,2)+'</b> MJ/day';
+      } else {
+        gainME=Eg*kt/kl;
+        gainTxt='Body tissue is being lost, so Eg × kt / kl = '+r(Eg,2)+' × 0.84 / '+r(kl,3)+' = <b>'+r(gainME,2)+'</b> MJ/day (reduces the requirement)';
+      }
+
+      const ex=Math.exp(-0.0000576*v.t);
+      let logEt=0, Et=0, Ep=0;
+      if(v.t>0){
+        logEt=151.665-151.64*ex;
+        Et=Math.pow(10,logEt);
+        Ep=0.025*v.wc*(Et*0.0201*ex);
+      }
+      const pregME=Ep/kc;
+      const ME=Em/km+El/kl+gainME+pregME;
+
+      let h='<b>1. Efficiencies of ME utilization</b><br>'+
+        'km = 0.35 qm + 0.503 = 0.35 × '+qm+' + 0.503 = <b>'+r(km,3)+'</b><br>'+
+        'kl = 0.35 qm + 0.420 = 0.35 × '+qm+' + 0.420 = <b>'+r(kl,3)+'</b><br>'+
+        'kf = 0.78 qm + 0.006 = 0.78 × '+qm+' + 0.006 = <b>'+r(kf,3)+'</b><br>'+
+        'kg = 0.95 × kl = 0.95 × '+r(kl,3)+' = <b>'+r(kg,4)+'</b><br>'+
+        'kt = <b>0.84</b> (efficiency of mobilised body tissue for lactation)<br>'+
+        'kc = <b>0.133</b> (efficiency for the conceptus)<br><br>'+
+
+        '<b>2. Maintenance</b><br>'+
+        'F = 0.53 × (W/1.08)<sup>0.67</sup> = 0.53 × ('+W+'/1.08)<sup>0.67</sup> = '+r(F,2)+' MJ/day<br>'+
+        'A = 0.0095 × W = 0.0095 × '+W+' = '+r(A,2)+' MJ/day<br>'+
+        'Em = F + A = <b>'+r(Em,2)+'</b> MJ/day<br><br>'+
+
+        '<b>3. Lactation</b><br>'+
+        evlEq+' = '+r(EVl,3)+' MJ/kg<br>'+
+        'El = milk × EVl = '+v.milk+' × '+r(EVl,3)+' = <b>'+r(El,2)+'</b> MJ/day<br><br>'+
+
+        '<b>4. Growth / live-weight change</b><br>'+
+        'EVg = (4.1 + 0.0332 W − 0.000009 W²)(1 − 0.1475 LWG)'+bfTxt+'<br>'+
+        '= (4.1 + 0.0332 × '+W+' − 0.000009 × '+W+'²)(1 − 0.1475 × '+v.lwg+')'+(bf!==1 ? ' × '+bf : '')+' = '+r(EVg,2)+' MJ/kg<br>'+
+        'Eg = LWG × EVg = '+v.lwg+' × '+r(EVg,2)+' = <b>'+r(Eg,2)+'</b> MJ/day<br>'+
+        gainTxt+'<br><br>'+
+
+        '<b>5. Pregnancy</b><br>'+
+        'log<sub>10</sub> Et = 151.665 − 151.64 × e<sup>(−0.0000576 × t)</sup>, &nbsp; Et = log<sup>−1</sup>(…)<br>'+
+        'Ep (MJ/day) = 0.025 × ECBW × [Et × 0.0201 × e<sup>(−0.0000576 × t)</sup>]<br>';
+      if(v.t>0){
+        h+='With t = '+v.t+': e<sup>(−0.0000576 × '+v.t+')</sup> = '+r(ex,5)+'<br>'+
+           'log<sub>10</sub> Et = 151.665 − 151.64 × '+r(ex,5)+' = '+r(logEt,4)+'<br>'+
+           'Et = log<sup>−1</sup>('+r(logEt,4)+') = <b>'+r(Et,2)+'</b> MJ<br>'+
+           'Ep = 0.025 × '+v.wc+' × ['+r(Et,2)+' × 0.0201 × '+r(ex,5)+'] = <b>'+r(Ep,3)+'</b> MJ/day<br>'+
+           'ME<sub>p</sub> = Ep / kc = '+r(Ep,3)+' / 0.133 = <b>'+r(pregME,2)+'</b> MJ/day<hr>';
+      } else {
+        h+='Not pregnant (t = 0), so Ep = <b>0.00</b> MJ/day<hr>';
+      }
+      h+='ME = Em/km + El/kl + '+(v.lwg>=0 ? 'Eg/'+kgName : 'Eg × kt/kl')+' + Ep/kc<br>'+
+         '= '+r(Em/km,2)+' + '+r(El/kl,2)+' + '+r(gainME,2)+' + '+r(pregME,2)+'<br>'+
+         '<b class="big">ME requirement = '+r(ME,2)+' MJ/day ('+r(ME/4.184,2)+' Mcal/day)</b>';
+      return h;
+    }},
+  bb:{ name:'Net energies Em, Emp, kmp — Blaxter and Boyne (growing cattle)',
+    eq:'R = Eg/Em;  Mmp = (Em/k) × ln{B/(B − R − 1)};  kmp = (Em + Eg)/Mmp;  Emp = ME × kmp',
+    fields:[{k:'W',l:'Live weight, W (kg)',d:400},
+            {k:'lwg',l:'Live-weight gain, ΔW (kg/day)',d:0.65},
+            {k:'C1',l:'Animal class (C1 in F equation)',d:'1',opts:[['1','Castrate / other cattle (C1 = 1.0)'],['1.15','Bull (C1 = 1.15)']]},
+            {k:'A',l:'Activity coefficient (A = coefficient × W)',d:0.00708},
+            {k:'EVg',l:'Energy value of gain, EVg (MJ/kg)',d:17.7},
+            {k:'q1',l:'Feed 1 (e.g. hay): qm',d:0.462},
+            {k:'me1',l:'Feed 1: ME (MJ/kg DM)',d:8.5},
+            {k:'q2',l:'Feed 2 (e.g. compound feed): qm',d:0.700},
+            {k:'me2',l:'Feed 2: ME (MJ/kg DM)',d:13.0}],
+    note:'km = 0.35qm + 0.503; kf = 0.78qm + 0.006; k = km × ln(km/kf); B = km/(km − kf); F = C1 × 0.53 × (W/1.08)<sup>0.67</sup>; Em = F + A; Eg = ΔW × EVg.',
+    calc:v=>{
+      const C1=parseFloat(v.C1);
+      const F=C1*0.53*Math.pow(v.W/1.08,0.67), A=v.A*v.W, Em=F+A;
+      const Eg=v.lwg*v.EVg, R=Eg/Em;
+      let h='<b>Maintenance:</b> F = '+r(F,2)+', A = '+r(A,2)+', Em = <b>'+r(Em,2)+'</b> MJ/day<br>'+
+            '<b>Production:</b> Eg = '+v.lwg+' × '+v.EVg+' = <b>'+r(Eg,2)+'</b> MJ/day<br>'+
+            'Emp (total) = Em + Eg = <b>'+r(Em+Eg,2)+'</b> MJ/day; with 5% safety margin = <b>'+r((Em+Eg)*1.05,2)+'</b> MJ/day<br>'+
+            'R = Eg/Em = '+r(R,4)+'<br>';
+      [[1,v.q1,v.me1],[2,v.q2,v.me2]].forEach(f=>{
+        const q=f[1], me=f[2];
+        const km=0.35*q+0.503, kf=0.78*q+0.006, k=km*Math.log(km/kf), B=km/(km-kf);
+        h+='<hr><b>Feed '+f[0]+'</b> (qm = '+q+', ME = '+me+' MJ/kg DM)<br>'+
+           'km = '+r(km,3)+', kf = '+r(kf,3)+', k = '+r(k,4)+', B = '+r(B,4)+'<br>';
+        if(B-R-1<=0){ h+='Cannot be solved (B − R − 1 ≤ 0): this feed cannot support this level of gain.<br>'; return; }
+        const Mmp=(Em/k)*Math.log(B/(B-R-1)), kmp=(Em+Eg)/Mmp;
+        h+='Mmp = ('+r(Em,2)+'/'+r(k,4)+') × ln{'+r(B,4)+'/('+r(B,4)+' − '+r(R,4)+' − 1)} = <b>'+r(Mmp,2)+'</b> MJ/day<br>'+
+           'kmp = '+r(Em+Eg,2)+'/'+r(Mmp,2)+' = <b>'+r(kmp,3)+'</b><br>'+
+           '<b class="big">Emp = '+me+' × '+r(kmp,3)+' = '+r(me*kmp,2)+' MJ/kg DM</b><br>';
+      });
+      return h;
+    }},
+  se:{ name:'Starch equivalent (Kellner)',
+    eq:'SE = (DP × 0.94) + (DEE × fat factor) + (D. fibre × 1.0) + (DNFE × 1.0); concentrate × 0.98; roughage − (0.58 × crude fibre %)',
+    fields:[{k:'type',l:'Feed type',d:'cereal',opts:[
+              ['cereal','Cereal / concentrate (fat factor 2.12)'],
+              ['cake','Oil cake (fat factor 2.40)'],
+              ['rough','Roughage (fat factor 1.91)']]},
+            {k:'DP',l:'Digestible protein (%)',d:5.6},
+            {k:'DEE',l:'Digestible fat / ether extract (%)',d:1.2},
+            {k:'DF',l:'Digestible fibre (%)',d:2.5},
+            {k:'DNFE',l:'Digestible NFE (%)',d:60.5},
+            {k:'CF',l:'Crude fibre (%) — used only for roughages',d:0}],
+    note:'Fat factors: roughage 1.91, cereals 2.12, oil cakes 2.40. The correction factor for concentrates (value number) is 0.98.',
+    calc:v=>{
+      const ff = v.type==='cake' ? 2.40 : (v.type==='rough' ? 1.91 : 2.12);
+      const calc = v.DP*0.94 + v.DEE*ff + v.DF*1.0 + v.DNFE*1.0;
+      let h='DP × 0.94 = '+r(v.DP*0.94,3)+'<br>DEE × '+ff+' = '+r(v.DEE*ff,3)+'<br>D. fibre × 1.0 = '+r(v.DF,3)+
+            '<br>DNFE × 1.0 = '+r(v.DNFE,3)+'<br>Calculated (uncorrected) SE = <b>'+r(calc,2)+'</b><br>';
+      let se;
+      if(v.type==='rough'){
+        const ded=0.58*v.CF; se=calc-ded;
+        h+='Crude fibre correction = 0.58 × '+v.CF+' = '+r(ded,2)+'<br>Actual SE = '+r(calc,2)+' − '+r(ded,2)+'<br>';
+      } else {
+        se=calc*0.98;
+        h+='Corrected SE = '+r(calc,2)+' × 0.98<br>';
+      }
+      return h+'<b class="big">Starch equivalent = '+r(se,2)+' kg per 100 kg feed</b>';
+    }},
+  tdn:{ name:'TDN and digestible energy',
+    eq:'%TDN = %DCP + %DCF + %DNFE + (%DEE × 2.25);  1 kg TDN = 4.4 Mcal DE',
+    fields:[{k:'DCP',l:'Digestible crude protein, DCP (%)',d:20},
+            {k:'DCF',l:'Digestible crude fibre, DCF (%)',d:10},
+            {k:'DNFE',l:'Digestible NFE (%)',d:40},
+            {k:'DEE',l:'Digestible ether extract, DEE (%)',d:3}],
+    calc:v=>{
+      const tdn=v.DCP+v.DCF+v.DNFE+v.DEE*2.25;
+      return '%TDN = '+v.DCP+' + '+v.DCF+' + '+v.DNFE+' + ('+v.DEE+' × 2.25) = <b>'+r(tdn,2)+' %</b><br>'+
+             '<b class="big">DE = '+r(tdn/100,4)+' × 4.4 = '+r(tdn/100*4.4,3)+' Mcal/kg DM</b>';
+    }}
+}};
+// ===== PROTEIN =====
+CALCS.protein = { id:'protein', methods:{
+  fact:{ name:'Factorial method — TP, DCP and AP (cattle / sheep)',
+    eq:'TP = (EUN + S1 + S2 + MFN + G + P + L) × 6.25 × 100/BV<br>DCP = (EUN + S1 + S2 + G + P + L) × 6.25 × 100/BV + MFN × 6.25 × (100/BV − 1)<br>AP = (EUN + S1 + S2 + G + P + L) × 6.25 × 100/BV',
+    fields:[
+      {k:'sp',l:'Species',d:'cattle',opts:[['cattle','Cattle'],['sheep','Sheep']]},
+      {k:'W',l:'Live weight, W (kg)',d:280},
+      {k:'DMI',l:'Dry matter intake, DMI (kg/day)',d:7},
+      {k:'adg',l:'Average daily gain (kg/day)',d:0.25},
+      {k:'milk',l:'Milk yield (kg/day)',d:8},
+      {k:'mn',l:'N in milk (g N per 100 g milk): cattle 0.53 to 0.61, sheep 0.91',d:0.57},
+      {k:'preg',l:'N retained in pregnancy, P',d:'0',opts:[
+        ['0','Not pregnant (P = 0)'],
+        ['1.7','Cattle, 5th–6th month: 1.7 g N/day'],
+        ['5.1','Cattle, 7th month: 5.1 g N/day'],
+        ['12','Cattle, 8th month: 12.0 g N/day'],
+        ['29','Cattle, 9th month: 29.0 g N/day'],
+        ['0.18','Sheep, single lamb, 2nd month: 0.18'],
+        ['0.34','Sheep, single lamb, 3rd month: 0.34'],
+        ['1.45','Sheep, single lamb, 4th month: 1.45'],
+        ['4.96','Sheep, single lamb, 5th month: 4.96'],
+        ['0.24','Sheep, twin lambs, 2nd month: 0.24'],
+        ['0.96','Sheep, twin lambs, 3rd month: 0.96'],
+        ['3.07','Sheep, twin lambs, 4th month: 3.07'],
+        ['7.4','Sheep, twin lambs, 5th month: 7.40']]},
+      {k:'s2',l:'N retained in wool, S2 (g N/day): sheep only, 0.9 to 1.0',d:0.95},
+      {k:'mfn',l:'Metabolic faecal N (MFN)',d:'5',opts:[
+        ['5','Adult cattle and sheep: 5 g N/kg DMI'],
+        ['2.5','Milk-fed calf / lamb: 2.5 g N/kg DMI']]},
+      {k:'bv',l:'Biological value, BV (%)',d:'70',opts:[
+        ['70','Adult cattle: 70'],
+        ['80','Milk-fed calf or lamb: 80'],
+        ['65','Adult sheep (all stages): 65']]}],
+    note:'EUN = 0.145 × W<sup>0.75</sup>; S1 = 0.02 × W<sup>0.75</sup> (cattle only); G = 2.4% N of gain (cattle; sheep 2.5% below 40 kg and 2.4% above); L = milk (kg) × 10 × N% of milk. Slide examples do not give DMI for every question, so use the DMI given in your question.',
+    calc:v=>{
+      const cattle=(v.sp==='cattle');
+      const w75=Math.pow(v.W,0.75);
+      const EUN=0.145*w75;
+      const S1=cattle ? 0.02*w75 : 0;
+      const S2=cattle ? 0 : v.s2;
+      const gpct=cattle ? 2.4 : (v.W<40 ? 2.5 : 2.4);
+      const G=v.adg*1000*gpct/100;
+      const P=parseFloat(v.preg);
+      const L=v.milk*10*v.mn;
+      const mrate=parseFloat(v.mfn);
+      const MFN=mrate*v.DMI;
+      const BV=parseFloat(v.bv);
+      const core=EUN+S1+S2+G+P+L;
+      const AP=core*6.25*100/BV;
+      const TP=(core+MFN)*6.25*100/BV;
+      const DCP=AP+MFN*6.25*(100/BV-1);
+      return '<b>Nitrogen components (g N/day)</b><br>'+
+        'EUN = 0.145 × W<sup>0.75</sup> = 0.145 × '+v.W+'<sup>0.75</sup> = '+r(EUN,2)+'<br>'+
+        'S1 = 0.02 × W<sup>0.75</sup> = '+(cattle ? '0.02 × '+v.W+'<sup>0.75</sup> = '+r(S1,2) : 'not applicable (sheep) = 0.00')+'<br>'+
+        'S2 = '+(cattle ? 'not applicable (cattle) = 0.00' : r(S2,2)+' (wool growth)')+'<br>'+
+        'G = '+v.adg+' kg × 1000 × '+gpct+'% = '+r(G,2)+'<br>'+
+        'P = '+r(P,2)+' (pregnancy)<br>'+
+        'L = '+v.milk+' kg × 10 × '+v.mn+' = '+r(L,2)+' (milk)<br>'+
+        'MFN = '+mrate+' × '+v.DMI+' = '+r(MFN,2)+'<br>'+
+        'Sum without MFN = '+r(core,2)+' g N/day; BV = '+BV+'<hr>'+
+        'AP = '+r(core,2)+' × 6.25 × 100/'+BV+' = <b>'+r(AP,2)+'</b> g/day<br>'+
+        'TP = ('+r(core,2)+' + '+r(MFN,2)+') × 6.25 × 100/'+BV+' = <b>'+r(TP,2)+'</b> g/day<br>'+
+        'DCP = '+r(AP,2)+' + '+r(MFN,2)+' × 6.25 × (100/'+BV+' − 1) = <b class="big">'+r(DCP,2)+' g/day</b>';
+    }},
+
+  rdp:{ name:'New protein system (RDP–UDP) — N requirement of a dairy cow',
+    eq:'RDN = ME × 1/(0.82 × 19) × 0.65 × 30 × 1.0<br>TMN = RDN × 0.80 × 0.70 × 0.75<br>UDN = (TN − TMN)/(0.70 × 0.75), if TN &gt; TMN<br>Total N = RDN + UDN',
+    fields:[
+      {k:'W',l:'Live weight, W (kg)',d:650},
+      {k:'milk',l:'Milk yield, Y (kg/day)',d:20},
+      {k:'bf',l:'Milk fat, BF (g/kg)',d:38},
+      {k:'snf',l:'Milk SNF (g/kg)',d:90},
+      {k:'prot',l:'Milk protein (g/kg)',d:36.8},
+      {k:'memode',l:'ME requirement',d:'calc',opts:[
+        ['calc','Calculate: ME = 8.3 + 0.091 W + 1.61 (0.0386 BF + 0.0205 SNF − 0.236) × Y'],
+        ['direct','Enter ME directly']]},
+      {k:'med',l:'ME (MJ/day), used only if entered directly',d:164.98},
+      {k:'conc',l:'ME concentration of the ration (MJ/kg DM)',d:11},
+      {k:'xme',l:'Extra ME for growth / pregnancy (MJ/day), calculate mode only; 0 if no change in body weight',d:0},
+      {k:'xtn',l:'Extra tissue N for growth / pregnancy (g N/day); 0 if none',d:0}],
+    note:'TN = N in milk (protein ÷ 6.25 × Y) + EUN (0.145 W<sup>0.75</sup>) + N in hair and scurf (0.02 W<sup>0.75</sup>) + any extra tissue N. The lecture example rounds 36.8/6.25 to 5.8 g N/kg, so its UDN is slightly lower than this calculator gives.',
+    calc:v=>{
+      const w75=Math.pow(v.W,0.75);
+      const MEm=8.3+0.091*v.W;
+      const MEl=1.61*(0.0386*v.bf+0.0205*v.snf-0.236)*v.milk;
+      let ME, meTxt;
+      if(v.memode==='direct'){ ME=v.med; meTxt='ME entered directly = <b>'+r(ME,2)+'</b> MJ/day'; }
+      else { ME=MEm+MEl+v.xme;
+        meTxt='ME maintenance = 8.3 + 0.091 × '+v.W+' = '+r(MEm,2)+'<br>'+
+              'ME milk = 1.61 (0.0386 × '+v.bf+' + 0.0205 × '+v.snf+' − 0.236) × '+v.milk+' = '+r(MEl,2)+'<br>'+
+              'Total ME = '+r(MEm,2)+' + '+r(MEl,2)+(v.xme>0 ? ' + '+r(v.xme,2) : '')+' = <b>'+r(ME,2)+'</b> MJ/day'; }
+      const DMI=ME/v.conc;
+      const RDN=ME*(1/(0.82*19))*0.65*30*1.0;
+      const TMN=RDN*0.80*0.70*0.75;
+      const Nmilk=v.prot/6.25*v.milk;
+      const EUN=0.145*w75, S1=0.02*w75;
+      const TN=Nmilk+EUN+S1+v.xtn;
+      let UDN=0, udnTxt;
+      if(TN>TMN){ UDN=(TN-TMN)/(0.70*0.75);
+        udnTxt='UDN = (TN − TMN)/(0.70 × 0.75) = ('+r(TN,2)+' − '+r(TMN,2)+')/0.525 = <b>'+r(UDN,2)+'</b> g/day'; }
+      else { udnTxt='TN ≤ TMN, so UDN = <b>0</b> (microbial protein meets the tissue need)'; }
+      const tot=RDN+UDN;
+      return meTxt+'<br>'+
+        'Dry matter intake = '+r(ME,2)+' / '+v.conc+' = '+r(DMI,2)+' kg/day<hr>'+
+        'RDN = '+r(ME,2)+' × 1/(0.82 × 19) × 0.65 × 30 × 1.0 = <b>'+r(RDN,2)+'</b> g/day<br>'+
+        'TMN = '+r(RDN,2)+' × 0.80 × 0.70 × 0.75 = <b>'+r(TMN,2)+'</b> g/day<br><br>'+
+        'N in milk = '+v.prot+'/6.25 × '+v.milk+' = '+r(Nmilk,2)+'<br>'+
+        'EUN = 0.145 × '+v.W+'<sup>0.75</sup> = '+r(EUN,2)+'; N in hair and scurf = 0.02 × '+v.W+'<sup>0.75</sup> = '+r(S1,2)+'<br>'+
+        'TN = '+r(Nmilk,2)+' + '+r(EUN,2)+' + '+r(S1,2)+(v.xtn>0 ? ' + '+r(v.xtn,2) : '')+' = <b>'+r(TN,2)+'</b> g/day<br>'+
+        udnTxt+'<hr>'+
+        'Total N requirement = RDN + UDN = '+r(RDN,2)+' + '+r(UDN,2)+' = <b>'+r(tot,2)+'</b> g/day<br>'+
+        '<b class="big">Protein concentration of the diet = '+r(tot,2)+' × 6.25 / '+r(DMI,2)+' = '+r(tot*6.25/DMI,2)+' g/kg DM</b>';
+    }},
+
+  simp:{ name:'New protein system (RDP–UDP) — simplified equations',
+    eq:'RDP = 7.8 ME;  TMP = 3.31 ME;  UDP = 1.91 TP − 6.25 ME;  Total protein = RDP + UDP',
+    fields:[
+      {k:'ME',l:'ME requirement, ME (MJ/day)',d:164.98},
+      {k:'TN',l:'Total tissue N requirement, TN (g N/day)',d:139},
+      {k:'DMI',l:'Dry matter intake (kg/day), optional for concentration',d:15}],
+    note:'TP = TN × 6.25 (total tissue protein). UDP is calculated only when TP is greater than TMP; otherwise UDP = 0.',
+    calc:v=>{
+      const RDP=7.8*v.ME, TMP=3.31*v.ME, TP=v.TN*6.25;
+      let UDP=0, udpTxt;
+      if(TP>TMP){ UDP=1.91*TP-6.25*v.ME;
+        udpTxt='UDP = 1.91 × '+r(TP,2)+' − 6.25 × '+r(v.ME,2)+' = <b>'+r(UDP,2)+'</b> g/day'; }
+      else { udpTxt='TP ≤ TMP, so UDP = <b>0</b>'; }
+      const tot=RDP+UDP;
+      return 'RDP = 7.8 × '+r(v.ME,2)+' = <b>'+r(RDP,2)+'</b> g/day<br>'+
+        'TMP = 3.31 × '+r(v.ME,2)+' = <b>'+r(TMP,2)+'</b> g/day<br>'+
+        'TP = '+v.TN+' × 6.25 = '+r(TP,2)+' g/day<br>'+
+        udpTxt+'<br>'+
+        '<b class="big">Total protein = RDP + UDP = '+r(tot,2)+' g/day</b>'+
+        (v.DMI>0 ? '<br>Protein concentration of the diet = '+r(tot,2)+' / '+v.DMI+' = <b>'+r(tot/v.DMI,2)+'</b> g/kg DM' : '');
+    }}
+}};
+// ===== POTASSIUM AND CHLORINE =====
+const KCL_FIELDS=[
+  {k:'st',l:'Animal status',d:'lact',opts:[['lact','Lactating cow'],['non','Non-lactating / growing animal']]},
+  {k:'W',l:'Body weight, W (kg)',d:350},
+  {k:'DMI',l:'Dry matter intake, DMI (kg/day), needed for K only',d:10},
+  {k:'temp',l:'Ambient temperature, needed for K only',d:'low',opts:[
+    ['low','Below 25 °C'],['mid','25 to 30 °C'],['high','30 °C or above']]},
+  {k:'adg',l:'Average daily gain (kg/day)',d:0},
+  {k:'milk',l:'Milk yield (litres/day)',d:0},
+  {k:'t',l:'Days of pregnancy (0 = not pregnant)',d:0}
+];
+
+function kRes(v){
+  const lact=(v.st==='lact');
+  const rate=lact ? 6.1 : 2.6;
+  const mBase=0.038*v.W, mDM=rate*v.DMI;
+  let heat=0, heatTxt='none (below 25 °C)';
+  if(v.temp==='mid'){ heat=0.04*v.W/100; heatTxt='0.04 × '+v.W+'/100 = '+r(heat,3); }
+  if(v.temp==='high'){ heat=0.36*v.W/100; heatTxt='0.36 × '+v.W+'/100 = '+r(heat,3); }
+  const growth=1.6*v.adg;
+  const preg=(v.t>=190) ? 1.027 : 0;
+  const kgMilk=v.milk*1.033;
+  const lactK=1.5*kgMilk;
+  const total=mBase+mDM+heat+growth+preg+lactK;
+  const h='<b>Potassium (K)</b><br>'+
+    'Maintenance = 0.038 × W + '+rate+' × DMI = 0.038 × '+v.W+' + '+rate+' × '+v.DMI+' = '+r(mBase,2)+' + '+r(mDM,2)+' = <b>'+r(mBase+mDM,2)+'</b> g/day<br>'+
+    'Temperature adjustment = '+heatTxt+' g/day<br>'+
+    'Growth = 1.6 × '+v.adg+' = <b>'+r(growth,2)+'</b> g/day<br>'+
+    'Pregnancy = '+(v.t>=190 ? '1.027 (190 days or more)' : 'not included (less than 190 days)')+' = <b>'+r(preg,3)+'</b> g/day<br>'+
+    'Lactation = 1.5 × (milk litres × 1.033) = 1.5 × ('+v.milk+' × 1.033) = 1.5 × '+r(kgMilk,3)+' = <b>'+r(lactK,2)+'</b> g/day<hr>'+
+    '<b class="big">Total K requirement = '+r(total,2)+' g/day</b>';
+  return {h:h,total:total};
+}
+
+function clRes(v){
+  const mnt=2.25*v.W/100;
+  const growth=1.0*v.adg;
+  const preg=(v.t>=190) ? 1.0 : 0;
+  const kgMilk=v.milk*1.033;
+  const lactCl=1.15*kgMilk;
+  const total=mnt+growth+preg+lactCl;
+  const h='<b>Chlorine (Cl)</b><br>'+
+    'Maintenance = 2.25 g/100 kg × W/100 = 2.25 × '+v.W+'/100 = <b>'+r(mnt,2)+'</b> g/day<br>'+
+    'Growth = 1.0 × '+v.adg+' = <b>'+r(growth,2)+'</b> g/day<br>'+
+    'Pregnancy = '+(v.t>=190 ? '1.0 (190 days or more)' : 'not included (less than 190 days)')+' = <b>'+r(preg,2)+'</b> g/day<br>'+
+    'Lactation = 1.15 × (milk litres × 1.033) = 1.15 × ('+v.milk+' × 1.033) = 1.15 × '+r(kgMilk,3)+' = <b>'+r(lactCl,2)+'</b> g/day<hr>'+
+    '<b class="big">Total Cl requirement = '+r(total,2)+' g/day</b>';
+  return {h:h,total:total};
+}
+
+CALCS.kcl = { id:'kcl', methods:{
+  k:{ name:'Potassium (K)',
+    eq:'K = [0.038 × W + (2.6 or 6.1) × DMI] + temperature adjustment + 1.6 × ADG + 1.027 (≥ 190 d pregnancy) + 1.5 × milk (kg)',
+    fields:KCL_FIELDS,
+    note:'2.6 g/kg DMI is for growing and non-lactating animals; 6.1 g/kg DMI for lactating cows. Temperature adjustment: 25–30 °C adds 0.04 g/100 kg BW; 30 °C adds 0.36 g/100 kg BW. Growth value applies to 150–600 kg body weight. kg milk = litres × 1.033.',
+    calc:v=>kRes(v).h },
+  cl:{ name:'Chlorine (Cl)',
+    eq:'Cl = 2.25 g/100 kg × W + 1.0 × ADG + 1.0 (≥ 190 d pregnancy) + 1.15 × milk (kg)',
+    fields:KCL_FIELDS,
+    note:'Maintenance is 50% higher than the inevitable loss of Na (2.25 g/100 kg live weight). Growth value applies to 150–600 kg body weight. kg milk = litres × 1.033. DMI and temperature are not used for Cl.',
+    calc:v=>clRes(v).h },
+  both:{ name:'Potassium and chlorine together',
+    eq:'K and Cl for the same animal (equations as in the K and Cl options)',
+    fields:KCL_FIELDS,
+    calc:v=>kRes(v).h+'<hr>'+clRes(v).h }
+}};
+setupCalc(CALCS.water);
+setupCalc(CALCS.energy);
+setupCalc(CALCS.protein);
+setupCalc(CALCS.kcl);
+</script>
+</body>
+</html>
+
+
+
+
+
+
